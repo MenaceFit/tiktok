@@ -1,0 +1,144 @@
+# Viral Niches Intelligence — taxonomy & scoring configuration
+# Single source of truth for niche taxonomy, follower buckets, view
+# thresholds and scoring weights. Edit here instead of hardcoding constants.
+
+follower_buckets:
+  MICRO:  {min: 0,        max: 10000}
+  SMALL:  {min: 10000,    max: 50000}
+  MEDIUM: {min: 50000,    max: 250000}
+  LARGE:  {min: 250000,   max: 1000000}
+  HUGE:   {min: 1000000,  max: null}
+
+priority_bucket: SMALL   # 10k-50k: the bucket this product is built around
+
+view_thresholds: [100000, 500000, 1000000, 5000000, 10000000]
+
+velocity_thresholds:      # views_per_day breakpoints -> category
+  mega_viral: 300000
+  viral: 50000
+  fast: 10000
+  rising: 1000
+
+duration_buckets_seconds:
+  - [0, 15]
+  - [15, 30]
+  - [30, 60]
+  - [60, 90]
+  - [90, 180]
+  - [180, null]
+
+sample_size_thresholds:   # video count -> confidence label
+  insufficient: 100
+  preliminary: 500
+  reliable: 2000
+  strong_at: 2000
+
+niche_opportunity_weights:
+  viral_potential: 0.25
+  small_creator_success: 0.20
+  growth: 0.15
+  monetization_potential: 0.15
+  competition_advantage: 0.10
+  content_repeatability: 0.10
+  trend_stability: 0.05
+
+discovery_categories:
+  - Beauty
+  - Fitness
+  - Fashion
+  - Money
+  - AI
+  - Technology
+  - Self Improvement
+  - Education
+  - Relationships
+  - Food
+  - Travel
+  - Gaming
+  - Sports
+  - Luxury
+  - Lifestyle
+  - Health
+  - Grooming
+  - Productivity
+  - Career
+  - Business
+
+# Seed niches: keyword/hashtag anchors used to bootstrap discovery + sub-niche
+# taxonomy matching. This is a *starting point*, not a claim that every term
+# is a validated niche — validity is always decided by collected data.
+seed_niches:
+  looksmaxing:
+    category: Beauty
+    keywords: ["looksmaxing", "softmaxxing", "hardmaxxing", "glow up", "glowup", "mewing"]
+    hashtags: ["#looksmaxing", "#softmaxxing", "#hardmaxxing", "#glowup", "#mewing"]
+    sub_niches:
+      jawline: {keywords: ["jawline", "mewing", "chin"], hashtags: ["#jawline", "#mewing"]}
+      skincare: {keywords: ["skincare", "skin care", "acne", "routine"], hashtags: ["#mensskincare", "#skincare", "#acne"]}
+      hair: {keywords: ["hairline", "hair growth", "hairstyle", "haircut"], hashtags: ["#menshair", "#hairstyle"]}
+      grooming: {keywords: ["grooming", "beard", "shave"], hashtags: ["#grooming", "#beardcare"]}
+      fragrance: {keywords: ["fragrance", "cologne", "perfume", "scent"], hashtags: ["#fragrance", "#cologne"]}
+      posture: {keywords: ["posture", "forward head"], hashtags: ["#posture"]}
+      fashion: {keywords: ["outfit", "style", "fit check"], hashtags: ["#mensfashion", "#fitcheck"]}
+      body_recomposition: {keywords: ["body recomposition", "physique", "lean bulk"], hashtags: ["#physique"]}
+      facial_harmony: {keywords: ["facial harmony", "facial aesthetics", "canthal tilt"], hashtags: ["#facialaesthetics"]}
+  skincare:
+    category: Beauty
+    keywords: ["skincare", "skin care", "routine", "retinol", "spf"]
+    hashtags: ["#skincare", "#skincareroutine", "#skintok"]
+  fitness:
+    category: Fitness
+    keywords: ["fitness", "gym", "workout", "lifting", "hypertrophy"]
+    hashtags: ["#fitness", "#gymtok", "#workout"]
+  money:
+    category: Money
+    keywords: ["money", "side hustle", "passive income", "investing", "saving"]
+    hashtags: ["#moneytok", "#sidehustle", "#personalfinance"]
+  ai:
+    category: AI
+    keywords: ["ai tools", "chatgpt", "artificial intelligence", "automation"]
+    hashtags: ["#aitools", "#chatgpt", "#artificialintelligence"]
+  fashion:
+    category: Fashion
+    keywords: ["fashion", "outfit", "style", "streetwear"]
+    hashtags: ["#fashiontok", "#outfitideas", "#streetwear"]
+  motivation:
+    category: Self Improvement
+    keywords: ["motivation", "discipline", "mindset", "self improvement"]
+    hashtags: ["#motivation", "#mindset", "#selfimprovement"]
+  watches:
+    category: Luxury
+    keywords: ["watches", "luxury watch", "watch collecting"]
+    hashtags: ["#watchtok", "#luxurywatch"]
+  fragrances:
+    category: Lifestyle
+    keywords: ["fragrance", "cologne", "perfume"]
+    hashtags: ["#fragrance", "#perfumetok"]
+
+# Baseline monetization fit priors per top-level category (0-100).
+# These are *estimated* priors based on general creator-economy patterns
+# (product-adjacency, service-adjacency, typical video length norms), always
+# reported with certainty="estimated" unless observed signals in the actual
+# collected data (e.g. #ad disclosures, average duration) justify a change.
+# Never treated as verified income data.
+monetization_priors:
+  Beauty:            {creator_rewards: 55, affiliate: 90, product: 85, sponsorship: 80, digital_product: 55, service: 45}
+  Grooming:          {creator_rewards: 55, affiliate: 90, product: 85, sponsorship: 78, digital_product: 50, service: 55}
+  Fitness:           {creator_rewards: 60, affiliate: 75, product: 70, sponsorship: 70, digital_product: 75, service: 80}
+  Fashion:           {creator_rewards: 45, affiliate: 88, product: 82, sponsorship: 82, digital_product: 35, service: 30}
+  Money:             {creator_rewards: 70, affiliate: 60, product: 30, sponsorship: 55, digital_product: 90, service: 85}
+  AI:                {creator_rewards: 60, affiliate: 55, product: 40, sponsorship: 60, digital_product: 85, service: 75}
+  Technology:        {creator_rewards: 60, affiliate: 70, product: 65, sponsorship: 68, digital_product: 65, service: 55}
+  Self Improvement:  {creator_rewards: 70, affiliate: 45, product: 25, sponsorship: 45, digital_product: 88, service: 82}
+  Education:         {creator_rewards: 75, affiliate: 40, product: 25, sponsorship: 40, digital_product: 85, service: 70}
+  Relationships:     {creator_rewards: 65, affiliate: 35, product: 20, sponsorship: 40, digital_product: 75, service: 78}
+  Food:              {creator_rewards: 50, affiliate: 65, product: 60, sponsorship: 70, digital_product: 45, service: 35}
+  Travel:            {creator_rewards: 55, affiliate: 60, product: 35, sponsorship: 75, digital_product: 50, service: 40}
+  Gaming:            {creator_rewards: 55, affiliate: 55, product: 45, sponsorship: 72, digital_product: 45, service: 30}
+  Sports:            {creator_rewards: 50, affiliate: 55, product: 50, sponsorship: 68, digital_product: 40, service: 45}
+  Luxury:            {creator_rewards: 40, affiliate: 70, product: 65, sponsorship: 78, digital_product: 30, service: 25}
+  Lifestyle:         {creator_rewards: 50, affiliate: 65, product: 55, sponsorship: 65, digital_product: 50, service: 40}
+  Health:            {creator_rewards: 60, affiliate: 60, product: 55, sponsorship: 60, digital_product: 70, service: 75}
+  Productivity:      {creator_rewards: 55, affiliate: 40, product: 25, sponsorship: 40, digital_product: 80, service: 65}
+  Career:            {creator_rewards: 55, affiliate: 30, product: 15, sponsorship: 35, digital_product: 78, service: 80}
+  Business:          {creator_rewards: 55, affiliate: 40, product: 25, sponsorship: 50, digital_product: 85, service: 85}
