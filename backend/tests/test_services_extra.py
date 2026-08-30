@@ -1,8 +1,7 @@
 """Targeted coverage for service-layer paths not already exercised by
 test_api.py's HTTP scenario or the analytics unit tests."""
-import datetime as dt
-
 import pytest
+from sqlalchemy import text
 
 from app.services import ai_service, alert_service, case_study_service, creator_service, discovery_service
 from app.services.errors import InsufficientDataError
@@ -46,6 +45,39 @@ def test_creator_lookup_by_username_upserts_and_returns_detail(db_session):
     assert result is not None
     assert result["username"] == "some_lookup_handle_999"
     assert result["metrics"] is None  # metrics only exist after a recompute, not right after lookup
+
+
+def test_run_market_discovery_survives_one_niche_provider_failure(db_session, monkeypatch):
+    """A provider hiccup on one niche (a real risk with a live provider like
+    Apify) must not take down the whole multi-niche discovery run, and the
+    session must stay usable for the niches that come after it."""
+    from app.providers.base import ProviderError
+    from app.providers.mock_provider import MockTikTokProvider
+
+    real_provider = MockTikTokProvider(n_creators=10, max_videos_per_creator=15)
+
+    class FlakyProvider:
+        name = "flaky"
+
+        def search_creators(self, query, limit=50):
+            if query == "money":
+                raise ProviderError("simulated transient failure")
+            return real_provider.search_creators(query, limit=limit)
+
+        def get_creator_videos(self, username, limit=100):
+            return real_provider.get_creator_videos(username, limit=limit)
+
+    monkeypatch.setattr(discovery_service, "get_provider", lambda: FlakyProvider())
+
+    results = discovery_service.run_market_discovery(db_session, categories=["Money", "AI"], limit=10)
+
+    assert any(r["niche"]["slug"] == "ai" for r in results)
+    assert not any(r["niche"]["slug"] == "money" for r in results)
+    # The failed niche's partial writes (e.g. the Niche row itself, flushed
+    # before the provider raised) must be rolled back, not silently
+    # smuggled into the next niche's successful commit as orphaned data.
+    assert db_session.query(Niche).filter_by(slug="money").one_or_none() is None
+    db_session.execute(text("SELECT 1"))  # session must still be usable after the rollback
 
 
 def test_run_market_discovery_scoped_to_one_category(db_session):

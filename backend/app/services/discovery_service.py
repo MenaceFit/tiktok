@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings, get_taxonomy
 from app.database.models import Niche
+from app.providers.base import ProviderError
 from app.providers.factory import get_provider
 from app.services.errors import InsufficientDataError
 from app.services.ingestion import get_or_create_niche, ingest_niche
@@ -46,7 +47,8 @@ def scan_niche(db: Session, query: str, include_sub_niches: bool = True) -> dict
                 sub_niche = db.query(Niche).filter_by(slug=sub_ctx.key).one()
                 recompute_metrics_for_niche(db, sub_niche)
                 sub_reports.append(build_niche_report(db, sub_niche))
-            except InsufficientDataError as exc:
+            except (InsufficientDataError, ProviderError) as exc:
+                db.rollback()
                 logger.warning("Sub-niche scan skipped for %s: %s", sub_key, exc)
 
     sub_reports.sort(key=lambda r: r["opportunity_score"], reverse=True)
@@ -72,7 +74,8 @@ def run_market_discovery(db: Session, categories: list[str] = None, limit: int =
             niche = db.query(Niche).filter_by(slug=ctx.key).one()
             recompute_metrics_for_niche(db, niche)
             reports.append(build_niche_report(db, niche))
-        except InsufficientDataError as exc:
+        except (InsufficientDataError, ProviderError) as exc:
+            db.rollback()
             logger.warning("Market discovery skipped niche %s: %s", key, exc)
 
     reports.sort(key=lambda r: r["opportunity_score"], reverse=True)

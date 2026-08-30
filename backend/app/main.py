@@ -11,6 +11,7 @@ from app.api.routers import alerts, case_studies, creators, dashboard, niches, r
 from app.config import get_settings
 from app.database.init_db import init_db
 from app.logging_config import configure_logging
+from app.providers.base import ProviderError
 from app.services.errors import InsufficientDataError
 
 configure_logging()
@@ -35,7 +36,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,  # no cookie/session auth on this API — wildcard + credentials is both unsafe and a no-op
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -44,6 +45,12 @@ app.add_middleware(
 @app.exception_handler(InsufficientDataError)
 def insufficient_data_handler(request: Request, exc: InsufficientDataError):
     return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+
+@app.exception_handler(ProviderError)
+def provider_error_handler(request: Request, exc: ProviderError):
+    logger.warning("Provider error on %s: %s", request.url.path, exc)
+    return JSONResponse(status_code=502, content={"detail": f"Data provider failed: {exc}"})
 
 
 @app.get("/health", tags=["health"])

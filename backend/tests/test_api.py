@@ -183,3 +183,22 @@ def test_case_studies_and_hidden_winners_endpoints(client):
     hidden = client.get(f"/api/case-studies/hidden-winners?niche_id={niche_id}")
     assert hidden.status_code == 200
     assert isinstance(hidden.json()["items"], list)
+
+
+def test_scan_surfaces_provider_failure_as_clean_502(client, monkeypatch):
+    """A live provider (e.g. Apify) can fail — the API must turn that into
+    a clean, actionable error rather than a raw 500 traceback."""
+    from app.providers.base import ProviderError
+    from app.services import discovery_service
+
+    class BoomProvider:
+        name = "boom"
+
+        def search_creators(self, query, limit=50):
+            raise ProviderError("simulated Apify outage")
+
+    monkeypatch.setattr(discovery_service, "get_provider", lambda: BoomProvider())
+
+    resp = client.post("/api/niches/scan", json={"query": "this-query-will-fail", "include_sub_niches": False})
+    assert resp.status_code == 502
+    assert "simulated Apify outage" in resp.json()["detail"]

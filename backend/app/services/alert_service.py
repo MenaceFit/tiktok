@@ -25,6 +25,10 @@ def _utcnow() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 
 
+def _aware(value: dt.datetime) -> dt.datetime:
+    return value if value.tzinfo else value.replace(tzinfo=dt.timezone.utc)
+
+
 def create_alert(
     db: Session, name: str, rule_type: str, params: dict, niche_id: int = None, creator_id: str = None,
 ) -> Alert:
@@ -74,7 +78,10 @@ def _check_niche_growth(db: Session, alert: Alert) -> list[dict]:
     )
     if latest is None or latest.growth_rate is None:
         return []
-    if alert.last_triggered_at and latest.computed_at <= (alert.last_triggered_at or dt.datetime.min.replace(tzinfo=dt.timezone.utc)):
+    already_triggered_for_this_snapshot = (
+        alert.last_triggered_at is not None and _aware(latest.computed_at) <= _aware(alert.last_triggered_at)
+    )
+    if already_triggered_for_this_snapshot:
         return []
     if latest.growth_rate * 100 >= threshold_pct:
         return [{
